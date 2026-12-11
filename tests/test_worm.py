@@ -12,7 +12,7 @@ def toy_brain(n=40, m=200, seed=0):
     meta = {nm: [None, ["sensory"] if i < 10 else (["motor"] if i >= 30 else ["interneuron"]), [],
                  ["GABA"] if i % 7 == 0 else ["Acetylcholine"]] for i, nm in enumerate(names)}
     flat = rng.choice([i for i in range(n * n) if i // n != i % n], m, replace=False)
-    return B.Brain(names, flat // n, flat % n, rng.integers(1, 10, m), meta, "toy")
+    return B.Brain.from_meta(names, flat // n, flat % n, rng.integers(1, 10, m), meta, "toy")
 
 
 def toy_prices(T=1400, seed=1):

@@ -63,7 +63,8 @@ See [`docs/DATA_PERMISSIONS.md`](docs/DATA_PERMISSIONS.md).
 **Is a human brain the best shape for investing?** Every rule above was designed by a person. Brain Zoo asks whether other
 nervous systems, wired by evolution for completely different jobs, read the same market differently. Specimen 01 is the
 nematode *C. elegans*: its real wiring diagram (300 neurons, 5,044 connections) runs as a reservoir network that takes in
-the V/MA spread through its sensory neurons and trades through its motor neurons, tested against 1,200 fake brains.
+the V/MA spread through its sensory neurons and trades through its motor neurons, tested against 1,200 fake brains. A fruit
+fly larva and a human brain then run the same test.
 
 ![A worm's nervous system, 300 neurons at their real positions, lighting up as it trades Visa against Mastercard in early 2020](docs/img/worm_brain.gif)
 
@@ -73,10 +74,14 @@ the V/MA spread through its sensory neurons and trades through its motor neurons
 - **The older the worm, the worse its wiring trades.** A newborn larva's brain ranks mid-pack against its rewirings; an
   adult's ranks at the bottom. Noticed after the run, so a hypothesis, not a finding.
 - **The edge sits in 2018-2022** (net Sharpe 0.80) and is about zero before and after.
+- **Worm vs fruit fly vs human.** Each real brain against fake versions of itself: the worm's wiring beats
+  0.5% of its rewirings, a fruit fly larva's (2,952 neurons) 80%, and
+  the human brain's (414 regions from MRI) 92%. The more complex the animal, the higher its wiring ranks, but none clears
+  the 95% bar for evidence, and the human map is regions, not neurons.
 
-![The real worm against 1,200 null brains](docs/img/worm_vs_nulls.png)
+![Worm, fruit fly larva and human brains ranked against their own fake brains](docs/img/worm_species.png)
 
-Next specimens (fruit fly, sea squirt, mouse cortex) and brainless deciders (ant colonies, bee swarms, slime mould) are in
+Next specimens (adult fly, sea squirt, mouse and human cortex at neuron level) and brainless deciders (ant colonies, bee swarms, slime mould) are in
 [`docs/BRAIN_ZOO.md`](docs/BRAIN_ZOO.md). Prices for this experiment are Yahoo Finance closes, not CRSP, and are not committed;
 no figure shows a price.
 
@@ -90,7 +95,7 @@ no figure shows a price.
 | [`docs/ACCOUNTING_AUDIT.md`](docs/ACCOUNTING_AUDIT.md), [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | verification performed and its limits; code version and input checksums |
 | [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md), [`EXPERIMENTS.md`](EXPERIMENTS.md), [`evaluations.json`](evaluations.json) | corrections with numerical effects; append-only run log; record of spent evaluations |
 | [`docs/DATA_PERMISSIONS.md`](docs/DATA_PERMISSIONS.md) | what may be published, what is unresolved, and the safeguards |
-| [`docs/BRAIN_ZOO.md`](docs/BRAIN_ZOO.md), [`docs/worm_results.json`](docs/worm_results.json) | side project: a worm's connectome trading the spread, null brains, eight ages, next specimens |
+| [`docs/BRAIN_ZOO.md`](docs/BRAIN_ZOO.md), [`docs/worm_results.json`](docs/worm_results.json) | side project: worm, fruit fly and human wiring trading the spread against fake brains; eight worm ages; next specimens |
 
 ## Design in one paragraph
 Each 63-session window fits a hedge ratio on the prior 252 sessions, then trades the spread on a 60-day z-score: enter at

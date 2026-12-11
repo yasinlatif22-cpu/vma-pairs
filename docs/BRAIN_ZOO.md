@@ -1,6 +1,6 @@
 # Brain Zoo: is a human brain the best shape for investing?
 
-**Status: open project. One specimen tested.**
+**Status: open project. Three species tested: a worm, a fruit fly larva and a human.**
 
 Every trading strategy in this repository was designed by a human brain. Humans are good at stories, analogies and long-range
 planning, and are known to be bad at some things markets punish: loss aversion, overconfidence, seeing patterns in noise.
@@ -65,14 +65,51 @@ after the run, so treat it as a hypothesis to test on new data, not a finding.
 convention for synapses (only GABA inhibitory) is a simplification; gap junctions are treated as positive directed links in
 the null brains; percentiles are against 100-500 nulls, so the smallest are coarse.
 
+## Specimens 02 and 03: fruit fly larva and human
+
+Same market, same six inputs, same readout model, dates and costs. Each brain is tested only against fake versions of
+itself (200 rewirings that keep every node's number of connections, and 200 random graphs), because raw scores are not
+comparable across brains of different sizes. The question for each species is the same: does its real wiring beat its
+fakes?
+
+- **Fruit fly larva** (Winding et al. 2023): the first complete insect brain, 2,952 neurons and 110,140 connections.
+  The market enters through its 430 sensory neurons and the trade is read from its 346 descending neurons, the brain's
+  commands to the body. The data carry no transmitter signs, so every connection is excitatory.
+- **Human** (Human Connectome Project, group average of 207 adults, via the ENIGMA Toolbox): no human brain has been mapped
+  neuron by neuron, so this is the wiring between 414 brain regions measured by diffusion MRI (400 cortical regions in the
+  Schaefer parcellation plus 14 subcortical), each region holding millions of neurons. The market enters through visual
+  cortex (61 regions: reading the screen) and the trade is read from somatomotor cortex (77 regions: the hand that places
+  it). Links are undirected and unsigned.
+
+![Worm, fruit fly larva and human brains ranked against their own fake brains](img/worm_species.png)
+
+| | nodes | IC | net Sharpe | real brain beats ... of its rewirings | ... of its random graphs |
+|---|---|---|---|---|---|
+| worm | 300 neurons | 0.052 | 0.35 | 0.5% | 12% |
+| fruit fly larva | 2,952 neurons | 0.022 | -0.04 | 80% | 62% |
+| human | 414 regions | 0.034 | 0.24 | 92% | 86% |
+
+**What it shows.** The ranking runs in order of the animal's complexity: the worm's wiring is worse than almost all of its fakes,
+the fly's is above the middle, and the human brain's beats 92% of its rewirings and
+86% of its random graphs. That is the most suggestive result in Brain Zoo so far, and it is
+still **not evidence**: none of the three clears the 95% bar, three species is a tiny sample, and the human brain is measured
+at a completely different scale (regions, not neurons) with different input and output choices. Read it as a pattern worth
+testing, not as "human brains are wired for markets".
+
+**A human mind, no brain model.** Two rules a person would write, scored the same way: bet that the spread reverts (minus
+its 60-day z-score) has IC 0.035 and net Sharpe -0.09; bet that it trends
+(its 20-day move) has IC -0.039 and net Sharpe -0.44. The simple reversion
+idea carries about as much information as the human connectome reservoir, but the reservoir turns it into a better trade
+after costs (0.24 against -0.09).
+
 ## Next specimens (open)
 
 | specimen | why it is interesting | data |
 |---|---|---|
-| fruit fly larva | a whole insect brain, 3,016 neurons, with learning circuits (mushroom body) | Winding et al. 2023, *Science* |
 | adult fruit fly | about 140,000 neurons; dedicated circuits for motion, navigation, memory | FlyWire, Dorkenwald et al. 2024, *Nature* |
 | sea squirt larva | 177 neurons; a chordate, our distant relative | Ryan et al. 2016, *eLife* |
 | mouse visual cortex | a cubic millimetre of mammal cortex, closest to a human sample | MICrONS consortium 2025, *Nature* |
+| human cortex, neuron level | a cubic millimetre of human temporal cortex, about 57,000 cells | Shapson-Coe et al. 2024, *Science* |
 
 Not every way of thinking is a wiring diagram. These are models of how a group or an unusual body decides, and would be
 tested the same way:
@@ -87,17 +124,20 @@ tested the same way:
 
 **What would count as an answer.** A real brain (or decision model) that beats its own null brains on a pre-registered test,
 on data it has never seen, after costs, on more than one market. Until then the honest answer to "is our brain the best for
-investing?" is: we don't know, and one worm says wiring alone is not the edge.
+investing?" is: we don't know. One worm says wiring alone is not the edge; a fly and a human hint that more complex wiring
+ranks higher against its fakes, short of the bar for evidence.
 
 ## Reproduce
 ```bash
 pip install -r requirements-worm.txt
 python worm/get_data.py          # connectomes from OpenWorm (pinned commits) and prices from Yahoo, into data/raw/worm/
-python worm/run_worm.py          # about 3 minutes; writes docs/worm_results.json and results_worm/
+python worm/run_worm.py          # about 10 minutes; writes docs/worm_results.json and results_worm/
 python worm/make_worm_figures.py # docs/img/worm_*.png and worm_brain.gif
 python -m pytest tests/test_worm.py
 ```
 
 **Sources.** Cook et al. (2019), *Nature* 571:63-71 (whole-animal connectome); Witvliet et al. (2021), *Nature* 596:257-261
-(eight developmental stages); OpenWorm `c302` and `CElegansNeuroML` (data files, neuron roles and soma positions); Yahoo
-Finance (prices).
+(eight developmental stages); OpenWorm `c302` and `CElegansNeuroML` (data files, neuron roles and soma positions); Winding et
+al. (2023), *Science* 379:eadd9330 (fruit fly larva connectome, mirrored by `brain-networks/larval-drosophila-connectome`);
+Human Connectome Project (Van Essen et al. 2013) structural connectivity as distributed with the ENIGMA Toolbox (Larivière
+et al. 2021, *Nature Methods*), Schaefer et al. (2018) parcellation; Yahoo Finance (prices).

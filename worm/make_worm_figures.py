@@ -47,7 +47,7 @@ def chamber(bg, w, h):
             bg.axhline(y + d, color=CHAMBER, lw=0.5, zorder=0)
 
 
-def plate(w, h, no, title, sub, note):
+def plate(w, h, no, title, sub, note, specimen="C. ELEGANS"):
     fig = plt.figure(figsize=(w, h), facecolor=VOID)
     bg = fig.add_axes([0, 0, 1, 1], zorder=-10)
     bg.set_xlim(0, w)
@@ -63,7 +63,7 @@ def plate(w, h, no, title, sub, note):
     x0, y0 = w - 0.3 - lw_, 0.3
     bg.add_patch(Rectangle((x0, y0), lw_, lh, fc=LABEL, ec="none", alpha=0.94))
     bg.add_patch(Rectangle((x0, y0), 0.16, lh, fc=GLOW, ec="none"))
-    bg.text(x0 + 0.28, y0 + lh - 0.15, f"SPECIMEN {no:02d}  ·  C. ELEGANS", fontsize=7.2, color=LABEL_INK, va="top",
+    bg.text(x0 + 0.28, y0 + lh - 0.15, f"SPECIMEN {no:02d}  ·  {specimen}", fontsize=7.2, color=LABEL_INK, va="top",
             weight="bold")
     bg.text(x0 + 0.28, y0 + lh - 0.38, "STAIN: V / MA SPREAD", fontsize=6.6, color=LABEL_INK, va="top")
     bg.text(x0 + 0.28, y0 + lh - 0.58, "Y. LATIF  ·  PRINCETON  ·  2026", fontsize=6.0, color="#555", va="top")
@@ -268,8 +268,67 @@ def growing_up():
     save(fig, "worm_growing_up.png")
 
 
+# ------------------------------------------------------------------ 4. three species
+def species():
+    sp = RES["species"]
+    label = {"worm": "WORM\n300 neurons", "fly": "FRUIT FLY LARVA\n2,952 neurons", "human": "HUMAN\n414 brain regions"}
+    fig, bg = plate(10, 5.0, 4, "WORM VS FLY VS HUMAN: DOES THE WIRING MATTER?",
+                    "How each real brain ranks against 200 rewired copies (same connections per node, cyan) and 200 random "
+                    "graphs (magenta)\nof itself, by out-of-sample IC. 50% = no better than a fake; 95% = the usual bar "
+                    "for evidence. Human = MRI regions, not neurons.",
+                    "Same market, inputs, readout model, dates and costs for every brain. Exploratory.",
+                    specimen="THREE SPECIES")
+    ax = ax3d(fig, [0.03, 0.03, 0.62, 0.8], elev=20, azim=-60)
+    for i, s in enumerate(sp):
+        for j, (fam, c) in enumerate((("rewired", CYAN), ("random", MAGENTA))):
+            h = max(s[fam]["real_pctile_ic"], 0.8)
+            x0 = i * 1.7 + j * 0.62
+            v = [(x0 + dx, dy, z) for z in (0, h) for dy in (0, 0.5) for dx in (0, 0.5)]
+            f = [[v[0], v[1], v[3], v[2]], [v[4], v[5], v[7], v[6]], [v[0], v[1], v[5], v[4]],
+                 [v[2], v[3], v[7], v[6]], [v[0], v[2], v[6], v[4]], [v[1], v[3], v[7], v[5]]]
+            pc = Poly3DCollection(f, linewidths=0.8)
+            pc.set_facecolor([to_rgba(c, a) for a in (0.1, 0.4, 0.25, 0.18, 0.18, 0.3)])
+            pc.set_edgecolor(to_rgba(c, 0.95))
+            ax.add_collection3d(pc)
+            pv = s[fam]["real_pctile_ic"]
+            ax.text(x0 + 0.25, 0.25, h + 6, f"{pv:.0f}%" if pv >= 1 else f"{pv:.1f}%", ha="center", fontsize=8,
+                    color=c, family=POSTER)
+    for z, c, lab in ((50, INK2, "coin flip"), (95, GLOW, "evidence bar")):
+        X, Y = np.meshgrid([-0.3, len(sp) * 1.7], [-0.2, 0.7])
+        ax.plot_surface(X, Y, np.full_like(X, z, dtype=float), color=c, alpha=0.08, shade=False)
+        ax.plot([-0.3, len(sp) * 1.7], [-0.2, -0.2], [z, z], color=c, lw=0.9, ls=(0, (3, 2)))
+        ax.text(len(sp) * 1.7 + 0.1, -0.2, z, lab, fontsize=6, color=c)
+    ax.set_xticks([i * 1.7 + 0.55 for i in range(len(sp))], [label[s["key"]] for s in sp], fontsize=5.8)
+    ax.set_yticks([])
+    ax.set_zlim(0, 105)
+    ax.set_zticks([0, 25, 50, 75, 100], ["0%", "25%", "50%", "75%", "100%"])
+    ax.set_xlim(-0.3, len(sp) * 1.7)
+    ax.set_ylim(-0.2, 0.7)
+    ax.set_box_aspect((2.4, 0.45, 1.05))
+    x0, y = 6.8, 3.6
+    bg.text(x0, y, "THE REAL BRAINS", fontsize=6.8, color=GLOW)
+    bg.text(x0 + 1.25, y - 0.25, "IC", fontsize=6.0, color=INK3)
+    bg.text(x0 + 1.95, y - 0.25, "NET SR", fontsize=6.0, color=INK3)
+    for k, s in enumerate(sp):
+        yy = y - 0.5 - k * 0.24
+        bg.text(x0, yy, s["key"], fontsize=6.6, color=INK)
+        bg.text(x0 + 1.25, yy, f"{s['real']['ic']:.3f}", fontsize=6.6, color=INK)
+        bg.text(x0 + 1.95, yy, f"{s['real']['sharpe_net']:.2f}", fontsize=6.6, color=INK)
+    hr = RES["human_rules"]
+    y2 = y - 0.5 - len(sp) * 0.24 - 0.25
+    bg.text(x0, y2, "A HUMAN MIND, NO BRAIN MODEL", fontsize=6.8, color=AMBER)
+    for k, (nm, key) in enumerate((("bet on reversion", "reversion"), ("bet on trend", "momentum"))):
+        yy = y2 - 0.26 - k * 0.22
+        bg.text(x0, yy, nm, fontsize=6.3, color=INK2)
+        bg.text(x0 + 1.25, yy, f"{hr[key]['ic']:.3f}", fontsize=6.4, color=INK)
+        bg.text(x0 + 1.95, yy, f"{hr[key]['sharpe_net']:.2f}", fontsize=6.4, color=INK)
+    bg.text(x0, y2 - 0.75, "IC levels are not comparable across species", fontsize=5.8, color=INK3)
+    bg.text(x0, y2 - 0.92, "(different sizes); the ranks are.", fontsize=5.8, color=INK3)
+    save(fig, "worm_species.png")
+
 if __name__ == "__main__":
     os.makedirs(IMG, exist_ok=True)
     vs_nulls()
     growing_up()
+    species()
     hero_gif()

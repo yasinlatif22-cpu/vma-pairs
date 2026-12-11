@@ -27,7 +27,7 @@ data as not distributable (social-science-data-editors.github.io/reference/Terms
 | documentation tables (`docs/RESULTS.md` etc.) | committed, public | aggregate statistics | **permission unresolved** (aggregate) |
 | case-study facts from company filings and news | committed, public | public sources | publishable with citation |
 | Brain Zoo prices (`data/raw/worm/prices.csv`) | git-ignored | Yahoo Finance adjusted closes, not CRSP | never published |
-| Brain Zoo results and figures (`docs/worm_results.json`, `docs/img/worm_*`) | committed, public | aggregate statistics from Yahoo prices; OpenWorm connectome data | aggregate statistics only, no prices shown; Yahoo's terms not yet reviewed for this use |
+| Brain Zoo results and figures (`docs/worm_results.json`, `docs/img/worm_*`) | committed, public | aggregate statistics from Yahoo prices; OpenWorm, Winding et al. (2023) and HCP/ENIGMA connectome data, cited | aggregate statistics only, no prices shown; Yahoo's terms not yet reviewed for this use |
 
 **Removed from the current tree:** `docs/img/pair_deviation.png`, which showed V and MA prices rebased to 100. Normalised prices
 are a transformation of the licensed series, not an aggregate. It remains in Git history (commit 2326767 and earlier pushes);

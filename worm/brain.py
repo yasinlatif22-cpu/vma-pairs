@@ -12,6 +12,7 @@ import os
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw", "worm")
@@ -20,15 +21,24 @@ STAGES = [("L1", 0), ("L1", 5), ("L1", 8), ("L1", 16), ("L2", 23), ("L3", 27), (
 
 
 class Brain:
-    def __init__(self, neurons, pre, post, w, meta, name):
+    """neurons: names; pre/post/w: edge list; sensory/motor: node indices that receive the market / are read out;
+    inhib: boolean per node (presynaptic sign)."""
+
+    def __init__(self, neurons, pre, post, w, sensory, motor, inhib, name):
         self.neurons = list(neurons)
-        self.idx = {n: i for i, n in enumerate(self.neurons)}
         self.pre, self.post, self.w = np.asarray(pre), np.asarray(post), np.asarray(w, float)
+        self.sensory, self.motor = np.asarray(sensory), np.asarray(motor)
+        self.inhib = np.asarray(inhib, bool)
         self.name = name
-        roles = [set(meta[n][1]) if n in meta else set() for n in self.neurons]
-        self.sensory = np.array([i for i, r in enumerate(roles) if "sensory" in r])
-        self.motor = np.array([i for i, r in enumerate(roles) if "motor" in r])
-        self.inhib = np.array([("GABA" in meta[n][3]) if n in meta else False for n in self.neurons])
+
+    @classmethod
+    def from_meta(cls, neurons, pre, post, w, meta, name):
+        """Roles and transmitters from the OpenWorm neuron table (C. elegans)."""
+        roles = [set(meta[n][1]) if n in meta else set() for n in neurons]
+        sensory = [i for i, r in enumerate(roles) if "sensory" in r]
+        motor = [i for i, r in enumerate(roles) if "motor" in r]
+        inhib = [("GABA" in meta[n][3]) if n in meta else False for n in neurons]
+        return cls(neurons, pre, post, w, sensory, motor, inhib, name)
 
     @property
     def n(self):
@@ -42,7 +52,10 @@ class Brain:
         sign = np.where(inhib[pre], -1.0, 1.0)
         W = sp.coo_matrix((w * sign, (post, pre)), shape=(self.n, self.n)).tocsr()
         W.sum_duplicates()
-        r = np.max(np.abs(np.linalg.eigvals(W.toarray())))
+        if self.n <= 600:
+            r = np.max(np.abs(np.linalg.eigvals(W.toarray())))
+        else:                                           # large brains: leading eigenvalue only
+            r = np.max(np.abs(spla.eigs(W, k=1, which="LM", return_eigenvectors=False, maxiter=5000, tol=1e-6)))
         return (W * (rho / r)).tocsr()
 
 
@@ -63,7 +76,7 @@ def _from_edges(df, name):
     e = pd.concat([chem, gap]).groupby(["pre", "post"], as_index=False).synapses.sum()
     neurons = sorted(set(e.pre) | set(e.post))
     idx = {n: i for i, n in enumerate(neurons)}
-    return Brain(neurons, e.pre.map(idx), e.post.map(idx), e.synapses, meta, name)
+    return Brain.from_meta(neurons, e.pre.map(idx), e.post.map(idx), e.synapses, meta, name)
 
 
 def adult():
@@ -82,6 +95,46 @@ def stage(i):
     df["pre"], df["post"], df["type"] = df.pre.str.strip(), df.post.str.strip(), df.type.str.strip()
     lab, h = STAGES[i - 1]
     return _from_edges(df, f"{lab} {h}h")
+
+
+def fly_larva():
+    """Winding et al. (2023) whole-brain connectome of a first-instar Drosophila larva: 2,952 neurons, all synapse types
+    summed (all-all matrix, rows presynaptic). Input: the 430 sensory neurons. Readout: the 346 descending neurons to the
+    nerve cord and to the suboesophageal zone (DN-VNC, DN-SEZ), the brain's motor commands. The data carry no transmitter signs,
+    so every connection is excitatory."""
+    d = os.path.join(RAW, "fly_larva")
+    m = pd.read_csv(os.path.join(d, "all-all_connectivity_matrix.csv"), index_col=0)
+    ids = [int(c) for c in m.columns]
+    a = pd.read_csv(os.path.join(d, "annotations.csv"))
+    cell = {}
+    for side in ("left_id", "right_id"):
+        for i, t in zip(a[side], a.celltype):
+            if str(i) != "no pair":
+                cell[int(i)] = t
+    A = m.to_numpy()
+    pre, post = np.nonzero(A)
+    sensory = [k for k, i in enumerate(ids) if cell.get(i) == "sensory"]
+    motor = [k for k, i in enumerate(ids) if cell.get(i) in ("DN-VNC", "DN-SEZ")]
+    keep = pre != post
+    return Brain([str(i) for i in ids], pre[keep], post[keep], A[pre, post][keep], sensory, motor,
+                 np.zeros(len(ids), bool), "fruit fly larva (Winding 2023)")
+
+
+def human():
+    """Group-average human structural connectome from the Human Connectome Project (diffusion MRI tractography, 207
+    adults), as distributed with the ENIGMA Toolbox: 400 cortical regions (Schaefer parcellation) plus 14 subcortical
+    regions. Nodes are brain regions of millions of neurons each, not neurons, and links are undirected fibre bundles.
+    Input: visual cortex (the 61 Vis regions: reading the screen). Readout: somatomotor cortex (the 77 SomMot regions: the
+    hand that places the trade). No signs; every link is excitatory."""
+    d = os.path.join(RAW, "human")
+    A = np.loadtxt(os.path.join(d, "strucMatrix_with_sctx_schaefer_400.csv"), delimiter=",")
+    labels = open(os.path.join(d, "strucLabels_with_sctx_schaefer_400.csv")).read().strip().split(",")
+    net = [x.split("_")[2] if x.startswith("7Networks") else "subcortex" for x in labels]
+    pre, post = np.nonzero(np.triu(A, 1) + np.triu(A, 1).T)
+    sensory = [i for i, n in enumerate(net) if n == "Vis"]
+    motor = [i for i, n in enumerate(net) if n == "SomMot"]
+    return Brain(labels, pre, post, A[pre, post], sensory, motor, np.zeros(len(labels), bool),
+                 "human (HCP, 414 regions)")
 
 
 def positions(brain):

@@ -104,3 +104,13 @@ def score(pred, y, mask):
     sh = lambda a: a.mean(0) / a.std(0) * np.sqrt(252)
     return {"ic": ic, "hit": hit, "sharpe_gross": sh(g), "sharpe_net": sh(net), "turnover": turn.mean(0),
             "n": int(mask.sum())}
+
+
+def human_rules(px):
+    """Two rules a person would write, scored exactly like the brains: bet that the spread reverts (sign of minus its
+    60-day z-score) or that it trends (sign of its 20-day return). Each uses closes up to t only."""
+    lv, lm = np.log(px.V), np.log(px.MA)
+    spread = lv - lm
+    z = (spread - spread.rolling(60).mean()) / spread.rolling(60).std()
+    mom = (lv.diff() - lm.diff()).rolling(20).sum()
+    return {"reversion": (-z).fillna(0).to_numpy(), "momentum": mom.fillna(0).to_numpy()}
