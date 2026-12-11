@@ -59,6 +59,27 @@ outputs. The local build embeds licensed prices and is never published; the publ
 (aggregate statistics, sourced narratives and a clearly labelled synthetic replay) and has not been deployed.
 See [`docs/DATA_PERMISSIONS.md`](docs/DATA_PERMISSIONS.md).
 
+## Side project: Brain Zoo (open)
+**Is a human brain the best shape for investing?** Every rule above was designed by a person. Brain Zoo asks whether other
+nervous systems, wired by evolution for completely different jobs, read the same market differently. Specimen 01 is the
+nematode *C. elegans*: its real wiring diagram (300 neurons, 5,044 connections) runs as a reservoir network that takes in
+the V/MA spread through its sensory neurons and trades through its motor neurons, tested against 1,200 fake brains.
+
+![A worm's nervous system, 300 neurons at their real positions, lighting up as it trades Visa against Mastercard in early 2020](docs/img/worm_brain.gif)
+
+- **Any brain beats no brain; the worm's own wiring adds nothing.** Real worm: out-of-sample IC 0.052 and net Sharpe 0.35
+  (2014-2026). A plain regression on the same inputs: IC 0.043, net Sharpe -0.30. But 99.6% of rewirings with the same
+  degrees predict better than the real worm.
+- **The older the worm, the worse its wiring trades.** A newborn larva's brain ranks mid-pack against its rewirings; an
+  adult's ranks at the bottom. Noticed after the run, so a hypothesis, not a finding.
+- **The edge sits in 2018-2022** (net Sharpe 0.80) and is about zero before and after.
+
+![The real worm against 1,200 null brains](docs/img/worm_vs_nulls.png)
+
+Next specimens (fruit fly, sea squirt, mouse cortex) and brainless deciders (ant colonies, bee swarms, slime mould) are in
+[`docs/BRAIN_ZOO.md`](docs/BRAIN_ZOO.md). Prices for this experiment are Yahoo Finance closes, not CRSP, and are not committed;
+no figure shows a price.
+
 ## Where to read
 | document | content |
 |---|---|
@@ -69,6 +90,7 @@ See [`docs/DATA_PERMISSIONS.md`](docs/DATA_PERMISSIONS.md).
 | [`docs/ACCOUNTING_AUDIT.md`](docs/ACCOUNTING_AUDIT.md), [`docs/PROVENANCE.md`](docs/PROVENANCE.md) | verification performed and its limits; code version and input checksums |
 | [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md), [`EXPERIMENTS.md`](EXPERIMENTS.md), [`evaluations.json`](evaluations.json) | corrections with numerical effects; append-only run log; record of spent evaluations |
 | [`docs/DATA_PERMISSIONS.md`](docs/DATA_PERMISSIONS.md) | what may be published, what is unresolved, and the safeguards |
+| [`docs/BRAIN_ZOO.md`](docs/BRAIN_ZOO.md), [`docs/worm_results.json`](docs/worm_results.json) | side project: a worm's connectome trading the spread, null brains, eight ages, next specimens |
 
 ## Design in one paragraph
 Each 63-session window fits a hedge ratio on the prior 252 sessions, then trades the spread on a 60-day z-score: enter at
@@ -117,7 +139,7 @@ they append to `EXPERIMENTS.md` and record themselves in `evaluations.json`, aft
 `config.py` frozen specification and hash; `signals.py` hedge fit and signal state machine; `engine.py` ledger, fills, costs,
 borrow, dividends, risk limits; `metrics.py` statistics; `data_io.py`, `ingest.py`, `extract_wrds.py`, `extract_aux.py`
 data; `run_study.py` evaluations, `reproduce.py`, `scenarios.py`; `site_export.py`, `build_site.py`, `web/` research app; `case_studies.py`; `diagnostics/` verification and analysis scripts (importable; run with
-a `main()` entry point); `tests/`; `docs/`.
+a `main()` entry point); `worm/` Brain Zoo side project; `tests/`; `docs/`.
 
 Data note: CRSP, Compustat and Fama-French data are licensed through WRDS; this repository contains no such data. Wharton
 Research Data Services (WRDS) was used in preparing this study. This service and the data available thereon constitute valuable
