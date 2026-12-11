@@ -1,4 +1,0 @@
-# Brain Zoo side project (worm/). Same core versions as requirements.txt, plus:
-openpyxl
-yfinance
-Pillow
